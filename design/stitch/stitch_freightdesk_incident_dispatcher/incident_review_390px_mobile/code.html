@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident review (Mobile) — FreightDesk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#10100E',
+        'on-primary': '#FBF1E9',
+        'accent': '#FF5800',
+        'accent-hover': '#D34700',
+        'accent-soft': '#FFEDE8',
+        'surface': '#FBF1E9',
+        'on-surface': '#10100E',
+        'on-surface-muted': '#5F5E5B',
+        'surface-container-low': '#F9EFE7',
+        'surface-container': '#F3F0EC',
+        'surface-container-high': '#EAE1D9',
+        'surface-elevated': '#FEFCFA',
+        'outline': '#CEC5BD',
+        'outline-strong': '#ADABA7',
+        'success': '#1B6B3A',
+        'on-success': '#FFFFFF',
+        'success-soft': '#E7F4EC',
+        'warning': '#A93800',
+        'on-warning': '#FFFFFF',
+        'warning-soft': '#FFEDE8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-soft': '#FFEDEA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '40px',
+        'page-margin-mobile': '20px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter Tight"', 'sans-serif'],
+        'metric': ['"Inter Tight"', 'sans-serif'],
+        'headline': ['"Inter Tight"', 'sans-serif'],
+        'title': ['"Inter Tight"', 'sans-serif'],
+        'body': ['"Inter Tight"', 'sans-serif'],
+        'label': ['"Inter Tight"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['108px', { lineHeight: '0.9', letterSpacing: '-0.065em', fontWeight: '800' }],
+        'display-xl-mobile': ['56px', { lineHeight: '0.94', letterSpacing: '-0.055em', fontWeight: '800' }],
+        'metric-lg': ['56px', { lineHeight: '0.95', letterSpacing: '-0.04em', fontWeight: '800' }],
+        'metric-lg-mobile': ['32px', { lineHeight: '1.0', letterSpacing: '-0.03em', fontWeight: '800' }],
+        'headline-lg': ['44px', { lineHeight: '1.0', letterSpacing: '-0.04em', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '1.08', letterSpacing: '-0.03em', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '1.15', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '1.25', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '1.3', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '1.4', letterSpacing: '-0.015em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '1.45', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-sm': ['13px', { lineHeight: '1.4', letterSpacing: '-0.005em', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '1.2', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.2', letterSpacing: '0.02em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.2', letterSpacing: '0.06em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .ticket-notch-left, .ticket-notch-right {
+      position: absolute;
+      top: 52%;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #FBF1E9;
+      transform: translateY(-50%);
+      z-index: 2;
+    }
+    .ticket-notch-left { left: -8px; border-right: 1px solid #ADABA7; }
+    .ticket-notch-right { right: -8px; border-left: 1px solid #ADABA7; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="w-full px-page-margin-mobile pt-gutter-md pb-3 flex items-center justify-between gap-2 border-b border-outline/60">
+      <a href="../incident-review/IncidentReview.html" class="inline-flex items-center gap-2 shrink-0">
+        <svg width="20" height="22" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+          <path d="M2 2H24L18.5 9.5H9.5V12.5H19L14.5 18.5H9.5V26L2 28V2Z" fill="#FF5800"></path>
+        </svg>
+        <span class="font-headline font-extrabold text-title-md tracking-tight text-on-surface">FreightDesk</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button id="mSimulateBtn" type="button" class="bg-surface-elevated border border-outline-strong rounded-full px-3 py-1 font-label text-label-sm text-on-surface">Simulate</button>
+        <span class="bg-surface-container-high text-on-surface px-2 py-0.5 rounded-sm font-label text-label-sm uppercase">Demo</span>
+      </div>
+    </header>
+
+    <!-- Compact Mobile Nav -->
+    <nav aria-label="Primary" class="px-page-margin-mobile py-2.5 flex items-center gap-5 overflow-x-auto border-b border-outline/60">
+      <a href="../shipments/Shipments.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap">Shipments</a>
+      <a href="./IncidentReviewMobile.html" aria-current="page" class="font-label text-label-md text-on-surface whitespace-nowrap border-b-2 border-accent pb-0.5">Incidents</a>
+      <a href="../customers/Customers.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap">Customers</a>
+      <a href="../network/Network.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap">Network</a>
+    </nav>
+
+    <!-- Normal-Flow Body -->
+    <main class="flex-1 px-page-margin-mobile py-gutter-md flex flex-col gap-gutter-md">
+      <!-- Eyebrow -->
+      <div class="inline-flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 bg-accent"></span>
+        <span class="font-label text-label-md text-on-surface uppercase tracking-wider">01 / BREAKDOWN</span>
+      </div>
+
+      <!-- 56px Heading + Subtitle -->
+      <div class="flex flex-col gap-2">
+        <h1 class="font-display text-display-xl-mobile text-on-surface">Incident<br>review</h1>
+        <p class="font-body text-body-lg text-on-surface">Łódź · 4 hours delayed</p>
+      </div>
+
+      <!-- Cropped City Illustration with Route Visible -->
+      <div class="relative w-full h-48 rounded-xl overflow-hidden border border-outline-strong bg-surface-container-low">
+        <img src="images/image_1.png" alt="Illustrative city corridor with orange freight route" class="w-full h-full object-cover object-[72%_55%]">
+        <div class="absolute top-3 left-5 flex flex-col items-center pointer-events-none">
+          <span class="bg-accent text-primary font-headline font-bold text-headline-sm px-4 py-1 rounded-full shadow-sm">Łódź</span>
+          <span class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[7px] border-t-accent"></span>
+        </div>
+        <span class="absolute bottom-2 right-2 bg-surface-elevated/90 px-2 py-0.5 rounded-sm font-label text-label-sm text-on-surface-muted">Illustrative · Demo</span>
+      </div>
+
+      <!-- Metrics in Normal Flow -->
+      <div class="flex items-start gap-gutter-lg py-1">
+        <div class="flex flex-col">
+          <span class="font-metric text-metric-lg-mobile text-on-surface tabular-nums">3</span>
+          <span class="font-body text-body-sm text-on-surface-muted">deliveries at risk</span>
+        </div>
+        <div class="w-px h-12 bg-outline self-center"></div>
+        <div class="flex flex-col">
+          <span class="font-metric text-metric-lg-mobile text-on-surface tabular-nums">2</span>
+          <span class="font-body text-body-sm text-on-surface-muted">customers affected</span>
+        </div>
+      </div>
+
+      <!-- Freight Ticket in Normal Flow -->
+      <div id="mTicket" role="button" tabindex="0" class="relative w-full bg-surface-elevated/95 border border-outline-strong rounded-xl shadow-sm overflow-visible">
+        <div class="ticket-notch-left" aria-hidden="true"></div>
+        <div class="ticket-notch-right" aria-hidden="true"></div>
+        <div class="px-gutter-md py-3 flex items-center justify-between border-b border-outline">
+          <div class="flex items-center gap-2.5">
+            <svg width="16" height="18" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+              <path d="M2 2H24L18.5 9.5H9.5V12.5H19L14.5 18.5H9.5V26L2 28V2Z" fill="#FF5800"></path>
+            </svg>
+            <span class="w-px h-4 bg-outline"></span>
+            <svg width="28" height="18" viewBox="0 0 36 22" fill="none" stroke="#10100E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="1.5" y="3" width="21" height="12" rx="1.5"></rect>
+              <path d="M22.5 7H29.5L34 11.5V15H22.5V7Z"></path>
+              <circle cx="8" cy="17.5" r="2.5" fill="#FEFCFA"></circle>
+              <circle cx="28" cy="17.5" r="2.5" fill="#FEFCFA"></circle>
+            </svg>
+          </div>
+          <svg width="76" height="20" viewBox="0 0 96 26" fill="#10100E" aria-hidden="true">
+            <rect x="0" y="0" width="2" height="26"></rect><rect x="4" y="0" width="1" height="26"></rect><rect x="7" y="0" width="3" height="26"></rect>
+            <rect x="15" y="0" width="2" height="26"></rect><rect x="20" y="0" width="4" height="26"></rect><rect x="29" y="0" width="2" height="26"></rect>
+            <rect x="34" y="0" width="3" height="26"></rect><rect x="42" y="0" width="2" height="26"></rect><rect x="50" y="0" width="3" height="26"></rect>
+            <rect x="55" y="0" width="2" height="26"></rect><rect x="63" y="0" width="4" height="26"></rect><rect x="73" y="0" width="2" height="26"></rect>
+            <rect x="77" y="0" width="3" height="26"></rect><rect x="86" y="0" width="2" height="26"></rect><rect x="91" y="0" width="3" height="26"></rect>
+          </svg>
+        </div>
+        <div class="px-gutter-md py-3">
+          <p class="font-headline text-headline-sm text-on-surface tabular-nums">B-FD 1414 · €900</p>
+          <p class="font-body text-body-sm text-on-surface-muted">Recommended replacement</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Sticky Review Options CTA -->
+    <div class="sticky bottom-0 z-20 px-page-margin-mobile py-3 bg-surface/95 border-t border-outline">
+      <button id="mReviewBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary rounded-full px-6 py-3.5 font-label text-label-lg">
+        <span>Review options</span>
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">north_east</span>
+      </button>
+    </div>
+
+    <!-- Full-Screen Decision Sheet at 390px -->
+    <div id="mSheet" hidden class="fixed inset-0 z-40 bg-surface text-on-surface flex flex-col justify-between">
+      <header class="px-page-margin-mobile py-3.5 border-b border-outline bg-surface-elevated flex items-center justify-between">
+        <div>
+          <p class="font-label text-label-sm text-warning uppercase">01 / BREAKDOWN · DEMO</p>
+          <h2 class="font-headline text-headline-sm text-on-surface">Review options</h2>
+        </div>
+        <button id="mCloseSheetBtn" type="button" aria-label="Close decision sheet" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-strong flex items-center justify-center">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="flex-1 overflow-y-auto px-page-margin-mobile py-gutter-md flex flex-col gap-gutter-md">
+        <div class="bg-surface-elevated border border-outline rounded-lg p-3.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-label text-label-sm text-on-surface-muted">Driver message</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">Exposure €1,373</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface">“Alternator fault near A2 Łódź junction. Unit immobilized; cargo intact.”</p>
+        </div>
+        <div class="bg-surface-elevated border-2 border-primary rounded-lg p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-on-surface tabular-nums">B-FD 1414 · €900</span>
+            <span class="bg-accent-soft text-warning font-label text-label-sm px-2 py-0.5 rounded-sm">Recommended</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted mt-1">Cuts total lateness from 408 to 151 min, saving 257 min.</p>
+        </div>
+        <div class="bg-surface-elevated border border-outline-strong rounded-lg p-3.5">
+          <span class="font-title text-title-md text-on-surface tabular-nums">ESK 1313T · €1,932</span>
+          <p class="font-body text-body-sm text-on-surface-muted mt-1">Alternative carrier from Warsaw West; cuts lateness to 210 min.</p>
+        </div>
+        <div class="bg-surface-elevated border border-outline-strong rounded-lg p-3.5">
+          <span class="font-title text-title-md text-on-surface tabular-nums">Request new slots · €105</span>
+          <p class="font-body text-body-sm text-warning mt-1">Customer acceptance uncertain.</p>
+        </div>
+      </div>
+      <footer class="px-page-margin-mobile py-3 border-t border-outline bg-surface-elevated flex items-center gap-2">
+        <button id="mRejectBtn" type="button" class="border border-outline-strong rounded-full px-4 py-2.5 font-label text-label-md">Reject</button>
+        <button id="mApproveBtn" type="button" class="flex-1 bg-primary text-on-primary rounded-full px-4 py-2.5 font-label text-label-md">Approve B-FD 1414</button>
+      </footer>
+    </div>
+
+  </div>
+  <script>
+    (function () {
+      const mSheet = document.getElementById('mSheet');
+      document.getElementById('mReviewBtn').addEventListener('click', function () { mSheet.hidden = false; });
+      document.getElementById('mTicket').addEventListener('click', function () { mSheet.hidden = false; });
+      document.getElementById('mCloseSheetBtn').addEventListener('click', function () { mSheet.hidden = true; });
+      document.getElementById('mApproveBtn').addEventListener('click', function () {
+        this.textContent = 'Confirmed · Demo';
+      });
+    })();
+  </script>
+
+
+</body></html>

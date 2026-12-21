@@ -12,6 +12,13 @@ from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 import httpx
+
+try:  # Use the OS trust store, so TLS-inspecting antivirus / corporate proxies don't break outbound calls.
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:  # pragma: no cover
+    pass
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -190,8 +197,11 @@ def simulate(body: SimulateIn):
         s = get_settings()
         if not s.n8n_webhook_base:
             raise AppError(503, "n8n_not_configured", "N8N_WEBHOOK_BASE is not set")
-        r = httpx.post(f"{s.n8n_webhook_base.rstrip('/')}/freightdesk-driver-message",
-                       json={"message_id": ext, "from": sc["phone"], "text": sc["message"]}, timeout=180)
+        try:
+            r = httpx.post(f"{s.n8n_webhook_base.rstrip('/')}/freightdesk-driver-message",
+                           json={"message_id": ext, "from": sc["phone"], "text": sc["message"]}, timeout=180)
+        except httpx.HTTPError as e:
+            raise AppError(502, "n8n_unreachable", f"Could not reach n8n: {type(e).__name__}") from e
         try:
             payload = r.json()
         except ValueError:

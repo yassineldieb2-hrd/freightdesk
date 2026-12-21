@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/* Design tokens — taken 1:1 from the Stitch export (tailwind-config). */
+@theme {
+  --color-primary: #10100e;
+  --color-on-primary: #fbf1e9;
+  --color-accent: #ff5800;
+  --color-accent-hover: #d34700;
+  --color-accent-soft: #ffede8;
+  --color-surface: #fbf1e9;
+  --color-on-surface: #10100e;
+  --color-on-surface-muted: #5f5e5b;
+  --color-surface-container-low: #f9efe7;
+  --color-surface-container: #f3f0ec;
+  --color-surface-container-high: #eae1d9;
+  --color-surface-elevated: #fefcfa;
+  --color-outline: #cec5bd;
+  --color-outline-strong: #adaba7;
+  --color-success: #1b6b3a;
+  --color-success-soft: #e7f4ec;
+  --color-warning: #a93800;
+  --color-warning-soft: #ffede8;
+  --color-error: #ba1a1a;
+  --color-error-soft: #ffedea;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-page-margin: 40px;
+  --spacing-page-margin-mobile: 20px;
+  --spacing-section: 48px;
+
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+
+  --text-display-xl: 108px;
+  --text-display-xl--line-height: 0.9;
+  --text-display-xl--letter-spacing: -0.04em;
+  --text-display-xl--font-weight: 800;
+  --text-display-xl-mobile: 56px;
+  --text-display-xl-mobile--line-height: 0.94;
+  --text-display-xl-mobile--letter-spacing: -0.04em;
+  --text-display-xl-mobile--font-weight: 800;
+  --text-metric-lg: 56px;
+  --text-metric-lg--line-height: 0.95;
+  --text-metric-lg--letter-spacing: -0.04em;
+  --text-metric-lg--font-weight: 800;
+  --text-metric-lg-mobile: 32px;
+  --text-metric-lg-mobile--line-height: 1;
+  --text-metric-lg-mobile--letter-spacing: -0.03em;
+  --text-metric-lg-mobile--font-weight: 800;
+  --text-headline-lg: 44px;
+  --text-headline-lg--line-height: 1;
+  --text-headline-lg--letter-spacing: -0.04em;
+  --text-headline-lg--font-weight: 800;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 1.08;
+  --text-headline-lg-mobile--letter-spacing: -0.03em;
+  --text-headline-lg-mobile--font-weight: 800;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 1.15;
+  --text-headline-md--letter-spacing: -0.025em;
+  --text-headline-md--font-weight: 700;
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 1.25;
+  --text-headline-sm--letter-spacing: -0.02em;
+  --text-headline-sm--font-weight: 700;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 1.3;
+  --text-title-md--letter-spacing: -0.015em;
+  --text-title-md--font-weight: 700;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.4;
+  --text-body-lg--letter-spacing: -0.015em;
+  --text-body-lg--font-weight: 500;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 1.45;
+  --text-body-md--letter-spacing: -0.01em;
+  --text-body-md--font-weight: 500;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.4;
+  --text-body-sm--letter-spacing: -0.005em;
+  --text-body-sm--font-weight: 500;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 1.2;
+  --text-label-lg--letter-spacing: -0.01em;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 1.2;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 1.2;
+  --text-label-sm--letter-spacing: 0.06em;
+  --text-label-sm--font-weight: 600;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --animate-marker-pulse: marker-pulse 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes marker-pulse {
+  0% { transform: scale(0.6); opacity: 0.55; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@layer base {
+  html {
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-outline-strong) transparent;
+  }
+  body { min-height: 100dvh; }
+  ::selection { background: var(--color-accent-soft); color: var(--color-on-surface); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  input { caret-color: var(--color-accent); }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+/* Freight ticket: semicircular notches punched into the card edge (from the Stitch export). */
+.ticket-notch {
+  position: absolute;
+  top: 52%;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  transform: translateY(-50%);
+  z-index: 2;
+}
+.ticket-notch--left { left: -9px; border-right: 1px solid var(--color-outline-strong); }
+.ticket-notch--right { right: -9px; border-left: 1px solid var(--color-outline-strong); }
+
+@keyframes fd-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* Disrupted leg of the route: dashes flow toward the destination. */
+.fd-flow { animation: fd-flow 1.4s linear infinite; }
+@keyframes fd-flow { to { stroke-dashoffset: -24; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Press feedback: subtle scale on any pressable surface. */
+.pressable { transition: transform 160ms var(--ease-out-strong), background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, box-shadow 200ms var(--ease-out-strong); }
+.pressable:active:not(:disabled) { transform: scale(0.97); }
+
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(16 16 14 / 0.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .pressable:active:not(:disabled) { transform: none; }
+}

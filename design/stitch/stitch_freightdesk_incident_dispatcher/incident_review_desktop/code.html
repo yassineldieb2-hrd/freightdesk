@@ -1,0 +1,781 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident review — FreightDesk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#10100E',
+        'on-primary': '#FBF1E9',
+        'accent': '#FF5800',
+        'accent-hover': '#D34700',
+        'accent-soft': '#FFEDE8',
+        'surface': '#FBF1E9',
+        'on-surface': '#10100E',
+        'on-surface-muted': '#5F5E5B',
+        'surface-container-low': '#F9EFE7',
+        'surface-container': '#F3F0EC',
+        'surface-container-high': '#EAE1D9',
+        'surface-elevated': '#FEFCFA',
+        'outline': '#CEC5BD',
+        'outline-strong': '#ADABA7',
+        'success': '#1B6B3A',
+        'on-success': '#FFFFFF',
+        'success-soft': '#E7F4EC',
+        'warning': '#A93800',
+        'on-warning': '#FFFFFF',
+        'warning-soft': '#FFEDE8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-soft': '#FFEDEA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '40px',
+        'page-margin-mobile': '20px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter Tight"', 'sans-serif'],
+        'metric': ['"Inter Tight"', 'sans-serif'],
+        'headline': ['"Inter Tight"', 'sans-serif'],
+        'title': ['"Inter Tight"', 'sans-serif'],
+        'body': ['"Inter Tight"', 'sans-serif'],
+        'label': ['"Inter Tight"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['108px', { lineHeight: '0.9', letterSpacing: '-0.065em', fontWeight: '800' }],
+        'display-xl-mobile': ['56px', { lineHeight: '0.94', letterSpacing: '-0.055em', fontWeight: '800' }],
+        'metric-lg': ['56px', { lineHeight: '0.95', letterSpacing: '-0.04em', fontWeight: '800' }],
+        'metric-lg-mobile': ['32px', { lineHeight: '1.0', letterSpacing: '-0.03em', fontWeight: '800' }],
+        'headline-lg': ['44px', { lineHeight: '1.0', letterSpacing: '-0.04em', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '1.08', letterSpacing: '-0.03em', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '1.15', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '1.25', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '1.3', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '1.4', letterSpacing: '-0.015em', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '1.45', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-sm': ['13px', { lineHeight: '1.4', letterSpacing: '-0.005em', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '1.2', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.2', letterSpacing: '0.02em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.2', letterSpacing: '0.06em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    /* Semicircular ticket notches */
+    .ticket-notch-left, .ticket-notch-right {
+      position: absolute;
+      top: 52%;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #FBF1E9;
+      transform: translateY(-50%);
+      z-index: 2;
+    }
+    .ticket-notch-left { left: -9px; border-right: 1px solid #ADABA7; }
+    .ticket-notch-right { right: -9px; border-left: 1px solid #ADABA7; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent-soft selection:text-on-surface">
+  <div class="relative min-h-[1024px] w-full bg-surface overflow-x-hidden flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Desktop Full-Bleed Background Artwork (Illustrative, never live GPS) -->
+    <div class="hidden md:block absolute inset-0 pointer-events-none select-none z-0">
+      <img src="images/image_1.png" alt="Illustrative isometric paper-craft city corridor with highlighted orange freight route" class="w-full h-full object-cover object-right">
+      <!-- Subtle ivory fade behind left 32% text column -->
+      <div class="absolute inset-y-0 left-0 w-[38%] bg-gradient-to-r from-surface via-surface/85 to-transparent"></div>
+    </div>
+
+    <!-- Top Bar (40px desktop side margins, 20px mobile) -->
+    <header class="relative z-20 w-full px-page-margin-mobile md:px-page-margin pt-gutter-lg md:pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <!-- Brand Mark + Wordmark -->
+      <a href="./IncidentReview.html" class="inline-flex items-center gap-2.5 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded-sm">
+        <svg width="26" height="28" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+          <path d="M2 2H24L18.5 9.5H9.5V12.5H19L14.5 18.5H9.5V26L2 28V2Z" fill="#FF5800"></path>
+        </svg>
+        <span class="font-headline font-extrabold text-title-md md:text-headline-sm tracking-tight text-on-surface" data-design-text-token="headline-sm">FreightDesk</span>
+      </a>
+
+      <!-- Centered Navigation -->
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-xl">
+        <a href="../shipments/Shipments.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface pb-1.5 transition-colors duration-state-change">Shipments</a>
+        <a href="./IncidentReview.html" aria-current="page" class="font-label text-label-lg text-on-surface pb-1.5 border-b-2 border-accent">Incidents</a>
+        <a href="../customers/Customers.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface pb-1.5 transition-colors duration-state-change">Customers</a>
+        <a href="../network/Network.html" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface pb-1.5 transition-colors duration-state-change">Network</a>
+      </nav>
+
+      <!-- Right Controls: Simulate + Demo -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <!-- COMPONENT: button-secondary -->
+        <button id="simulateBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 bg-surface-elevated text-on-surface border border-outline-strong rounded-full px-3.5 py-1.5 font-label text-label-md transition-colors duration-state-change hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span class="material-symbols-outlined text-body-md text-on-surface-muted" aria-hidden="true">tune</span>
+          <span data-design-text-token="label-md">Simulate</span>
+        </button>
+
+        <!-- COMPONENT: badge-status -->
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface font-label text-label-sm uppercase">
+          <span data-design-text-token="label-sm">Demo</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Mobile Compact Nav Row (< 768px) -->
+    <nav aria-label="Primary mobile" class="md:hidden relative z-20 px-page-margin-mobile pb-gutter-md flex items-center gap-gutter-lg overflow-x-auto border-b border-outline/60">
+      <a href="../shipments/Shipments.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap pb-1">Shipments</a>
+      <a href="./IncidentReview.html" aria-current="page" class="font-label text-label-md text-on-surface whitespace-nowrap pb-1 border-b-2 border-accent">Incidents</a>
+      <a href="../customers/Customers.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap pb-1">Customers</a>
+      <a href="../network/Network.html" class="font-label text-label-md text-on-surface-muted whitespace-nowrap pb-1">Network</a>
+    </nav>
+
+    <!-- Main Flagship Content -->
+    <main class="relative z-10 flex-1 w-full px-page-margin-mobile md:px-page-margin pb-gutter-xl md:pb-gutter-xl flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+
+      <!-- Left 32% Quiet Column -->
+      <section class="w-full md:w-[34%] md:max-w-[440px] pt-gutter-lg md:pt-0 md:my-auto flex flex-col items-start gap-gutter-lg">
+        <!-- Eyebrow: Orange Square + Incident Code -->
+        <div class="inline-flex items-center gap-2.5">
+          <!-- COMPONENT: badge-dot -->
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Active incident" class="inline-block w-2.5 h-2.5 bg-accent shrink-0"></span>
+          <span id="incidentEyebrow" class="font-label text-label-md text-on-surface uppercase tracking-wider" data-design-text-token="label-md">01 / BREAKDOWN</span>
+          <span id="clarificationBadge" hidden class="bg-warning-soft text-warning font-label text-label-sm px-2 py-0.5 rounded-sm">Awaiting estimate</span>
+          <span id="confirmedBadge" hidden class="bg-success-soft text-success font-label text-label-sm px-2 py-0.5 rounded-sm">Dispatched</span>
+        </div>
+
+        <!-- Oversized Two-Line Heading -->
+        <div class="flex flex-col gap-gutter-md">
+          <!-- COMPONENT: typography-display -->
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-xl" class="font-display text-display-xl-mobile md:text-display-xl text-on-surface text-balance">Incident<br>review</h1>
+          <p id="incidentSubtitle" class="font-body text-body-lg text-on-surface" data-design-text-token="body-lg">Łódź · 4 hours delayed</p>
+        </div>
+
+        <!-- Mobile Cropped City Illustration with Route Visible -->
+        <div class="md:hidden relative w-full h-52 rounded-xl overflow-hidden border border-outline-strong bg-surface-container-low">
+          <img src="images/image_1.png" alt="Illustrative city corridor with orange freight route" class="w-full h-full object-cover object-[72%_55%]">
+          <div class="absolute top-4 left-6 flex flex-col items-center pointer-events-none">
+            <span id="cityPinMobile" class="bg-accent text-primary font-headline font-bold text-headline-sm px-4 py-1 rounded-full shadow-sm">Łódź</span>
+            <span class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[7px] border-t-accent"></span>
+          </div>
+          <span class="absolute bottom-2 right-2.5 bg-surface-elevated/90 px-2 py-0.5 rounded-sm font-label text-label-sm text-on-surface-muted">Illustrative route · Demo</span>
+        </div>
+
+        <!-- Metrics Row: Large 3 and 2 with Vertical Separator -->
+        <div class="flex items-start gap-gutter-xl pt-gutter-xs">
+          <div class="flex flex-col">
+            <span id="metricDeliveries" class="font-metric text-metric-lg-mobile md:text-metric-lg text-on-surface tabular-nums" data-design-text-token="metric-lg">3</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">deliveries at risk</span>
+          </div>
+          <div class="w-px h-14 md:h-16 bg-outline self-center" aria-hidden="true"></div>
+          <div class="flex flex-col">
+            <span id="metricCustomers" class="font-metric text-metric-lg-mobile md:text-metric-lg text-on-surface tabular-nums" data-design-text-token="metric-lg">2</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">customers affected</span>
+          </div>
+        </div>
+
+        <!-- Primary CTA Pill (Sticky on 390px mobile, static on desktop) -->
+        <div class="sticky bottom-4 md:static z-20 w-full md:w-auto pt-gutter-sm">
+          <!-- COMPONENT: button-with-icon -->
+          <button id="reviewOptionsBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-primary text-on-primary rounded-full px-7 py-3.5 font-label text-label-lg shadow-sm transition-colors duration-state-change hover:bg-on-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span data-design-text-token="label-lg">Review options</span>
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">north_east</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Desktop Right Side: Orange Łódź Callout + Bottom-Right Translucent Freight Ticket -->
+      <section class="relative flex-1 flex flex-col justify-end items-end">
+        <!-- Orange Łódź Callout over City (Desktop) -->
+        <div class="hidden md:flex flex-col items-center absolute left-[24%] -top-[330px] pointer-events-none select-none z-10">
+          <span id="cityPinDesktop" class="bg-accent text-white font-headline font-bold text-headline-md px-5 py-1.5 rounded-full shadow-sm">Łódź</span>
+          <span class="w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[9px] border-t-accent"></span>
+        </div>
+
+        <!-- Translucent Ivory Freight Ticket (Clear of the orange route) -->
+        <div id="freightTicket" role="button" tabindex="0" aria-label="Open recommended replacement unit B-FD 1414" class="relative w-full md:w-[390px] bg-surface-elevated/90 backdrop-blur-md border border-outline-strong rounded-xl shadow-sm overflow-visible cursor-pointer transition-colors duration-state-change hover:border-primary">
+          <div class="ticket-notch-left" aria-hidden="true"></div>
+          <div class="ticket-notch-right" aria-hidden="true"></div>
+
+          <!-- Top Ticket Row: F mark + divider + truck icon + decorative barcode -->
+          <div class="px-gutter-lg pt-gutter-md pb-3.5 flex items-center justify-between gap-gutter-md border-b border-outline">
+            <div class="flex items-center gap-3">
+              <svg width="18" height="20" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+                <path d="M2 2H24L18.5 9.5H9.5V12.5H19L14.5 18.5H9.5V26L2 28V2Z" fill="#FF5800"></path>
+              </svg>
+              <span class="w-px h-5 bg-outline" aria-hidden="true"></span>
+              <!-- Crisp Truck SVG -->
+              <svg width="34" height="20" viewBox="0 0 36 22" fill="none" stroke="#10100E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="1.5" y="3" width="21" height="12" rx="1.5"></rect>
+                <path d="M22.5 7H29.5L34 11.5V15H22.5V7Z"></path>
+                <circle cx="8" cy="17.5" r="2.5" fill="#FEFCFA"></circle>
+                <circle cx="28" cy="17.5" r="2.5" fill="#FEFCFA"></circle>
+              </svg>
+            </div>
+
+            <!-- Decorative Barcode SVG -->
+            <svg width="96" height="26" viewBox="0 0 96 26" fill="#10100E" aria-hidden="true">
+              <rect x="0" y="0" width="2" height="26"></rect>
+              <rect x="4" y="0" width="1" height="26"></rect>
+              <rect x="7" y="0" width="3" height="26"></rect>
+              <rect x="12" y="0" width="1" height="26"></rect>
+              <rect x="15" y="0" width="2" height="26"></rect>
+              <rect x="20" y="0" width="4" height="26"></rect>
+              <rect x="26" y="0" width="1" height="26"></rect>
+              <rect x="29" y="0" width="2" height="26"></rect>
+              <rect x="34" y="0" width="3" height="26"></rect>
+              <rect x="39" y="0" width="1" height="26"></rect>
+              <rect x="42" y="0" width="2" height="26"></rect>
+              <rect x="46" y="0" width="1" height="26"></rect>
+              <rect x="50" y="0" width="3" height="26"></rect>
+              <rect x="55" y="0" width="2" height="26"></rect>
+              <rect x="59" y="0" width="1" height="26"></rect>
+              <rect x="63" y="0" width="4" height="26"></rect>
+              <rect x="69" y="0" width="1" height="26"></rect>
+              <rect x="73" y="0" width="2" height="26"></rect>
+              <rect x="77" y="0" width="3" height="26"></rect>
+              <rect x="82" y="0" width="1" height="26"></rect>
+              <rect x="86" y="0" width="2" height="26"></rect>
+              <rect x="91" y="0" width="3" height="26"></rect>
+              <rect x="95" y="0" width="1" height="26"></rect>
+            </svg>
+          </div>
+
+          <!-- Bottom Ticket Row: Unit + Cost & Label -->
+          <div class="px-gutter-lg pt-3.5 pb-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p id="ticketTitle" class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">B-FD 1414 · €900</p>
+              <p id="ticketSubtitle" class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Recommended replacement</p>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Illustrative</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         RIGHT-HAND IVORY DECISION SHEET (Full-screen on 390px)
+         ========================================================= -->
+    <div id="sheetBackdrop" hidden class="fixed inset-0 z-40 bg-primary/25 transition-opacity duration-surface-enter flex justify-end">
+      <aside id="decisionSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" class="w-full md:max-w-[500px] h-full bg-surface text-on-surface border-l border-outline-strong shadow-xl flex flex-col justify-between overflow-hidden">
+        <!-- Sheet Header -->
+        <header class="px-gutter-lg py-gutter-md border-b border-outline flex items-center justify-between gap-gutter-md bg-surface-elevated">
+          <div>
+            <p id="sheetEyebrow" class="font-label text-label-sm text-warning uppercase" data-design-text-token="label-sm">01 / BREAKDOWN · DEMO</p>
+            <h2 id="sheetTitle" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Review options</h2>
+          </div>
+          <button id="closeSheetBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close decision sheet" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-on-surface border border-outline-strong hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Sheet Scrollable Body -->
+        <div class="flex-1 overflow-y-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-lg">
+
+          <!-- Driver Message & Exposure Summary -->
+          <div class="bg-surface-elevated border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-md text-on-surface-muted">Driver message</span>
+              <span id="sheetDelayPill" class="font-label text-label-sm bg-surface-container-high text-on-surface px-2 py-0.5 rounded-sm tabular-nums">4 hours delayed</span>
+            </div>
+            <p id="driverMessageText" class="font-body text-body-md text-on-surface text-pretty">
+              “Alternator fault near A2 Łódź junction. Unit immobilized on hard shoulder; temperature-controlled cargo intact.”
+            </p>
+            <div class="pt-gutter-xs border-t border-outline flex items-center justify-between">
+              <span class="font-body text-body-sm text-on-surface-muted">Estimated exposure</span>
+              <span id="exposureAmount" class="font-title text-title-md text-on-surface tabular-nums">€1,373</span>
+            </div>
+          </div>
+
+          <!-- Unknown Delay Clarification Box (Visible only in Unknown Delay scenario) -->
+          <div id="clarificationBox" hidden class="bg-warning-soft border border-warning/40 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-body-lg text-warning" aria-hidden="true">hourglass_top</span>
+              <p class="font-title text-title-md text-on-surface">Awaiting delay estimate</p>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted">
+              Approval stays unavailable until an estimated delay arrives from the driver or carrier desk.
+            </p>
+            <div class="flex items-center gap-gutter-sm pt-1">
+              <input id="estimateInput" type="number" min="15" max="720" placeholder="Enter minutes (e.g. 180)" class="flex-1 rounded-md border border-outline-strong bg-surface-elevated px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:ring-0">
+              <button id="submitEstimateBtn" type="button" class="bg-primary text-on-primary rounded-full px-4 py-2 font-label text-label-md hover:bg-on-surface-muted">Save estimate</button>
+            </div>
+          </div>
+
+          <!-- Sheet Sub-Tabs: Options / Shipments (3) / Messages / Activity -->
+          <div class="flex items-center gap-gutter-md border-b border-outline" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-tab="options" class="sheet-tab pb-2 font-label text-label-md text-on-surface border-b-2 border-accent">Options (3)</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="shipments" class="sheet-tab pb-2 font-label text-label-md text-on-surface-muted hover:text-on-surface">Shipments (3)</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="messages" class="sheet-tab pb-2 font-label text-label-md text-on-surface-muted hover:text-on-surface">Messages</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="activity" class="sheet-tab pb-2 font-label text-label-md text-on-surface-muted hover:text-on-surface">Activity</button>
+          </div>
+
+          <!-- TAB 1: Selectable Recovery Rows -->
+          <div id="tab-options" class="tab-panel flex flex-col gap-gutter-sm">
+            <p class="font-body text-body-sm text-on-surface-muted">
+              Select a dispatch action. None of the options promise zero late deliveries.
+            </p>
+
+            <!-- Option 1: B-FD 1414 -->
+            <button type="button" data-option-id="bfd1414" data-option-label="B-FD 1414 · €900" class="option-row text-left w-full bg-surface-elevated border-2 border-primary rounded-lg p-gutter-md flex flex-col gap-1 transition-colors duration-state-change">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <span class="font-title text-title-md text-on-surface tabular-nums">B-FD 1414 · €900</span>
+                <span class="bg-accent-soft text-warning font-label text-label-sm px-2 py-0.5 rounded-sm">Recommended</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface">
+                Cuts total lateness from 408 to 151 min, saving 257 min.
+              </p>
+              <p class="font-body text-body-sm text-on-surface-muted">
+                2 of 3 deliveries remain 45–60 min past original slot.
+              </p>
+            </button>
+
+            <!-- Option 2: ESK 1313T -->
+            <button type="button" data-option-id="esk1313t" data-option-label="ESK 1313T · €1,932" class="option-row text-left w-full bg-surface-elevated border border-outline-strong rounded-lg p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-primary">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <span class="font-title text-title-md text-on-surface tabular-nums">ESK 1313T · €1,932</span>
+                <span class="bg-surface-container-high text-on-surface font-label text-label-sm px-2 py-0.5 rounded-sm">Alternative</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface">
+                External carrier from Warsaw West; cuts lateness to 210 min.
+              </p>
+              <p class="font-body text-body-sm text-on-surface-muted">
+                Higher cost; 75 min staging lead time.
+              </p>
+            </button>
+
+            <!-- Option 3: Request new slots -->
+            <button type="button" data-option-id="newslots" data-option-label="Request new slots · €105" class="option-row text-left w-full bg-surface-elevated border border-outline-strong rounded-lg p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-primary">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <span class="font-title text-title-md text-on-surface tabular-nums">Request new slots · €105</span>
+                <span class="bg-surface-container-high text-on-surface-muted font-label text-label-sm px-2 py-0.5 rounded-sm">Uncertain</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface">
+                Keep current truck after repair; request later dock windows.
+              </p>
+              <p class="font-body text-body-sm text-warning">
+                Customer acceptance uncertain across both accounts.
+              </p>
+            </button>
+          </div>
+
+          <!-- TAB 2: Affected Shipments -->
+          <div id="tab-shipments" hidden class="tab-panel flex flex-col gap-gutter-sm">
+            <div class="bg-surface-elevated border border-outline rounded-lg overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline bg-surface-container-low">
+                    <th class="px-3 py-2 font-label text-label-sm text-on-surface-muted">Shipment</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-on-surface-muted">Customer</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-on-surface-muted text-right">Now → Est.</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline font-body text-body-sm tabular-nums">
+                  <tr>
+                    <td class="px-3 py-2.5 text-on-surface font-semibold">FD-8841</td>
+                    <td class="px-3 py-2.5 text-on-surface">Nordic Retail Hub</td>
+                    <td class="px-3 py-2.5 text-right text-warning">165 → 58 min</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5 text-on-surface font-semibold">FD-8842</td>
+                    <td class="px-3 py-2.5 text-on-surface">Baltic Pharma</td>
+                    <td class="px-3 py-2.5 text-right text-warning">138 → 48 min</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5 text-on-surface font-semibold">FD-8843</td>
+                    <td class="px-3 py-2.5 text-on-surface">Nordic Retail Hub</td>
+                    <td class="px-3 py-2.5 text-right text-warning">105 → 45 min</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <a href="../shipments/Shipments.html" class="font-label text-label-md text-on-surface underline decoration-accent underline-offset-4">Open full Shipments view →</a>
+          </div>
+
+          <!-- TAB 3: Simulated Messages -->
+          <div id="tab-messages" hidden class="tab-panel flex flex-col gap-gutter-sm">
+            <div class="bg-surface-elevated border border-outline rounded-lg p-gutter-md flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-muted">TO: NORDIC RETAIL HUB · DEMO MESSAGE</span>
+              <p class="font-body text-body-sm text-on-surface">
+                “Replacement unit B-FD 1414 dispatched near Łódź. Revised ETA +58 min on FD-8841 and +45 min on FD-8843.”
+              </p>
+            </div>
+            <div class="bg-surface-elevated border border-outline rounded-lg p-gutter-md flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-muted">TO: BALTIC PHARMA LOGISTICS · DEMO MESSAGE</span>
+              <p class="font-body text-body-sm text-on-surface">
+                “Cold-chain transfer to B-FD 1414 scheduled. FD-8842 projected +48 min past original dock slot.”
+              </p>
+            </div>
+          </div>
+
+          <!-- TAB 4: Activity Log -->
+          <div id="tab-activity" hidden class="tab-panel flex flex-col gap-gutter-sm">
+            <ul id="sheetActivityList" class="flex flex-col gap-gutter-sm">
+              <li class="bg-surface-elevated border border-outline rounded-lg p-3 flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-body text-body-sm text-on-surface">Incident 01 logged · Łódź A2 breakdown</p>
+                  <p class="font-label text-label-sm text-on-surface-muted">Demo event · 11:02</p>
+                </div>
+                <span class="font-label text-label-sm bg-surface-container-high px-2 py-0.5 rounded-sm">Open</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Separate Confirmation Step (Shown before approve or reject) -->
+          <div id="confirmBox" hidden class="bg-surface-container-low border-2 border-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <p id="confirmHeading" class="font-title text-title-md text-on-surface">Confirm dispatch approval</p>
+            <p id="confirmBody" class="font-body text-body-sm text-on-surface-muted">
+              This will assign B-FD 1414 (€900) and queue simulated notifications for 2 customers.
+            </p>
+            <div class="flex items-center gap-gutter-sm pt-1">
+              <button id="confirmExecuteBtn" type="button" class="bg-primary text-on-primary rounded-full px-4 py-2 font-label text-label-md hover:bg-on-surface-muted">Confirm</button>
+              <button id="confirmCancelBtn" type="button" class="bg-surface-elevated border border-outline-strong text-on-surface rounded-full px-4 py-2 font-label text-label-md hover:bg-surface-container-high">Back</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Sheet Footer Actions -->
+        <footer id="sheetFooter" class="px-gutter-lg py-gutter-md border-t border-outline bg-surface-elevated flex items-center justify-between gap-gutter-sm">
+          <button id="rejectBtn" type="button" class="bg-surface-elevated text-on-surface border border-outline-strong rounded-full px-5 py-2.5 font-label text-label-lg hover:bg-surface-container-high transition-colors">Reject</button>
+          <button id="approveBtn" type="button" class="flex-1 bg-primary text-on-primary rounded-full px-6 py-2.5 font-label text-label-lg hover:bg-on-surface-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Approve B-FD 1414 · €900</button>
+        </footer>
+      </aside>
+    </div>
+
+    <!-- =========================================================
+         SIMULATE SCENARIO PICKER MODAL
+         ========================================================= -->
+    <div id="simulateBackdrop" hidden class="fixed inset-0 z-50 bg-primary/25 flex items-center justify-center p-gutter-md">
+      <div role="dialog" aria-modal="true" aria-labelledby="simulateTitle" class="w-full max-w-md bg-surface text-on-surface border border-outline-strong rounded-xl shadow-xl overflow-hidden">
+        <header class="px-gutter-lg py-gutter-md border-b border-outline bg-surface-elevated flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-sm text-on-surface-muted uppercase">Demo Scenario Picker</p>
+            <h2 id="simulateTitle" class="font-headline text-headline-sm text-on-surface">Simulate incident</h2>
+          </div>
+          <button id="closeSimulateBtn" type="button" aria-label="Close scenario picker" class="w-8 h-8 rounded-full bg-surface-container-low border border-outline-strong flex items-center justify-center hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+          <!-- Loading state -->
+          <div id="simLoading" hidden class="py-gutter-lg flex items-center justify-center gap-2 text-on-surface-muted">
+            <span class="material-symbols-outlined animate-spin text-body-lg" aria-hidden="true">progress_activity</span>
+            <span class="font-body text-body-md">Loading corridor simulation…</span>
+          </div>
+
+          <!-- Retry / Error state -->
+          <div id="simError" hidden class="bg-error-soft border border-error/40 rounded-lg p-gutter-md flex flex-col gap-2">
+            <p class="font-title text-title-md text-error">Telemetry feed timed out</p>
+            <p class="font-body text-body-sm text-on-surface">Demo simulation failed to fetch updated slot availability.</p>
+            <div>
+              <button id="simRetryBtn" type="button" class="bg-primary text-on-primary rounded-full px-4 py-1.5 font-label text-label-md">Retry simulation</button>
+            </div>
+          </div>
+
+          <!-- Scenario Buttons -->
+          <div id="simChoices" class="flex flex-col gap-gutter-sm">
+            <button type="button" data-scenario="breakdown" class="sim-choice text-left bg-surface-elevated border-2 border-primary rounded-lg p-3.5 hover:bg-surface-container-low">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">01 / Breakdown</span>
+                <span class="font-label text-label-sm text-on-surface-muted tabular-nums">4h delay</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-muted">Łódź · 3 deliveries at risk · €1,373 exposure</p>
+            </button>
+
+            <button type="button" data-scenario="warehouse" class="sim-choice text-left bg-surface-elevated border border-outline-strong rounded-lg p-3.5 hover:border-primary">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">02 / Warehouse delay</span>
+                <span class="font-label text-label-sm text-on-surface-muted tabular-nums">2.5h delay</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-muted">Poznań Cross-Dock · 2 deliveries · €840 exposure</p>
+            </button>
+
+            <button type="button" data-scenario="unknown" class="sim-choice text-left bg-surface-elevated border border-outline-strong rounded-lg p-3.5 hover:border-primary">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">03 / Unknown delay</span>
+                <span class="font-label text-label-sm text-warning">Awaiting clarification</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-muted">Asks for an estimate; keeps approval unavailable until answered.</p>
+            </button>
+
+            <button id="triggerErrorBtn" type="button" class="mt-2 text-left font-label text-label-sm text-on-surface-muted hover:text-on-surface underline underline-offset-4">
+              Test loading &amp; retry state
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const sheetBackdrop = document.getElementById('sheetBackdrop');
+      const simulateBackdrop = document.getElementById('simulateBackdrop');
+      const reviewBtn = document.getElementById('reviewOptionsBtn');
+      const freightTicket = document.getElementById('freightTicket');
+      const closeSheetBtn = document.getElementById('closeSheetBtn');
+      const simulateBtn = document.getElementById('simulateBtn');
+      const closeSimulateBtn = document.getElementById('closeSimulateBtn');
+
+      const approveBtn = document.getElementById('approveBtn');
+      const rejectBtn = document.getElementById('rejectBtn');
+      const confirmBox = document.getElementById('confirmBox');
+      const confirmHeading = document.getElementById('confirmHeading');
+      const confirmBody = document.getElementById('confirmBody');
+      const confirmExecuteBtn = document.getElementById('confirmExecuteBtn');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+
+      const clarificationBox = document.getElementById('clarificationBox');
+      const clarificationBadge = document.getElementById('clarificationBadge');
+      const confirmedBadge = document.getElementById('confirmedBadge');
+      const estimateInput = document.getElementById('estimateInput');
+      const submitEstimateBtn = document.getElementById('submitEstimateBtn');
+
+      let currentScenario = 'breakdown';
+      let selectedOption = { id: 'bfd1414', label: 'B-FD 1414 · €900' };
+      let pendingAction = null;
+      let awaitingClarification = false;
+
+      function openSheet() {
+        sheetBackdrop.hidden = false;
+      }
+      function closeSheet() {
+        sheetBackdrop.hidden = true;
+        confirmBox.hidden = true;
+      }
+
+      reviewBtn.addEventListener('click', openSheet);
+      freightTicket.addEventListener('click', openSheet);
+      freightTicket.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(); }
+      });
+      closeSheetBtn.addEventListener('click', closeSheet);
+      sheetBackdrop.addEventListener('click', function (e) {
+        if (e.target === sheetBackdrop) closeSheet();
+      });
+
+      // Tabs inside sheet
+      document.querySelectorAll('.sheet-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.sheet-tab').forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('text-on-surface', 'border-b-2', 'border-accent');
+            t.classList.add('text-on-surface-muted');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('text-on-surface', 'border-b-2', 'border-accent');
+          tab.classList.remove('text-on-surface-muted');
+
+          document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = true; });
+          document.getElementById('tab-' + tab.dataset.tab).hidden = false;
+        });
+      });
+
+      // Selectable option rows
+      document.querySelectorAll('.option-row').forEach(function (row) {
+        row.addEventListener('click', function () {
+          document.querySelectorAll('.option-row').forEach(function (r) {
+            r.classList.remove('border-2', 'border-primary');
+            r.classList.add('border', 'border-outline-strong');
+          });
+          row.classList.remove('border', 'border-outline-strong');
+          row.classList.add('border-2', 'border-primary');
+          selectedOption = { id: row.dataset.optionId, label: row.dataset.optionLabel };
+          if (!awaitingClarification) {
+            approveBtn.textContent = 'Approve ' + selectedOption.label;
+          }
+        });
+      });
+
+      // Separate confirmation before approve or reject
+      approveBtn.addEventListener('click', function () {
+        if (awaitingClarification) return;
+        pendingAction = 'approve';
+        confirmHeading.textContent = 'Confirm approval';
+        confirmBody.textContent = 'Assign ' + selectedOption.label + ' and log dispatch confirmation (demo).';
+        confirmBox.hidden = false;
+      });
+
+      rejectBtn.addEventListener('click', function () {
+        pendingAction = 'reject';
+        confirmHeading.textContent = 'Confirm rejection';
+        confirmBody.textContent = 'Hold incident without dispatching replacement unit and notify desk.';
+        confirmBox.hidden = false;
+      });
+
+      confirmCancelBtn.addEventListener('click', function () {
+        confirmBox.hidden = true;
+        pendingAction = null;
+      });
+
+      confirmExecuteBtn.addEventListener('click', function () {
+        const list = document.getElementById('sheetActivityList');
+        const li = document.createElement('li');
+        li.className = 'bg-success-soft border border-success/30 rounded-lg p-3 flex items-start justify-between gap-2';
+        const text = pendingAction === 'approve'
+          ? 'Approved ' + selectedOption.label + ' · Notifications queued'
+          : 'Held incident · Manual desk follow-up';
+        li.innerHTML = '<div><p class="font-body text-body-sm text-on-surface">' + text + '</p><p class="font-label text-label-sm text-on-surface-muted">Completed just now · Demo</p></div><span class="font-label text-label-sm text-success">Completed</span>';
+        list.prepend(li);
+
+        try {
+          const existing = JSON.parse(sessionStorage.getItem('fd_activity') || '[]');
+          existing.unshift({ text: text, time: 'Just now', status: 'Completed' });
+          sessionStorage.setItem('fd_activity', JSON.stringify(existing));
+        } catch (err) {}
+
+        confirmBox.hidden = true;
+        confirmedBadge.hidden = false;
+        // Switch to Activity tab to show completed entry
+        document.querySelector('[data-tab="activity"]').click();
+      });
+
+      // Unknown delay clarification
+      submitEstimateBtn.addEventListener('click', function () {
+        const mins = parseInt(estimateInput.value, 10);
+        if (!mins || mins <= 0) return;
+        awaitingClarification = false;
+        clarificationBox.hidden = true;
+        clarificationBadge.hidden = true;
+        approveBtn.disabled = false;
+        approveBtn.textContent = 'Approve ' + selectedOption.label;
+        document.getElementById('incidentSubtitle').textContent = 'A2 Corridor · ' + mins + ' min estimated delay';
+        document.getElementById('sheetDelayPill').textContent = mins + ' min estimated';
+      });
+
+      // Simulate modal
+      simulateBtn.addEventListener('click', function () { simulateBackdrop.hidden = false; });
+      closeSimulateBtn.addEventListener('click', function () { simulateBackdrop.hidden = true; });
+      simulateBackdrop.addEventListener('click', function (e) {
+        if (e.target === simulateBackdrop) simulateBackdrop.hidden = true;
+      });
+
+      function applyScenario(key) {
+        currentScenario = key;
+        confirmedBadge.hidden = true;
+        if (key === 'breakdown') {
+          awaitingClarification = false;
+          clarificationBox.hidden = true;
+          clarificationBadge.hidden = true;
+          approveBtn.disabled = false;
+          approveBtn.textContent = 'Approve ' + selectedOption.label;
+          document.getElementById('incidentEyebrow').textContent = '01 / BREAKDOWN';
+          document.getElementById('incidentSubtitle').textContent = 'Łódź · 4 hours delayed';
+          document.getElementById('metricDeliveries').textContent = '3';
+          document.getElementById('metricCustomers').textContent = '2';
+          document.getElementById('cityPinDesktop').textContent = 'Łódź';
+          document.getElementById('cityPinMobile').textContent = 'Łódź';
+          document.getElementById('sheetEyebrow').textContent = '01 / BREAKDOWN · DEMO';
+          document.getElementById('sheetDelayPill').textContent = '4 hours delayed';
+          document.getElementById('exposureAmount').textContent = '€1,373';
+        } else if (key === 'warehouse') {
+          awaitingClarification = false;
+          clarificationBox.hidden = true;
+          clarificationBadge.hidden = true;
+          approveBtn.disabled = false;
+          approveBtn.textContent = 'Approve ' + selectedOption.label;
+          document.getElementById('incidentEyebrow').textContent = '02 / WAREHOUSE DELAY';
+          document.getElementById('incidentSubtitle').textContent = 'Poznań Cross-Dock · 2.5 hours delayed';
+          document.getElementById('metricDeliveries').textContent = '2';
+          document.getElementById('metricCustomers').textContent = '2';
+          document.getElementById('cityPinDesktop').textContent = 'Poznań';
+          document.getElementById('cityPinMobile').textContent = 'Poznań';
+          document.getElementById('sheetEyebrow').textContent = '02 / WAREHOUSE DELAY · DEMO';
+          document.getElementById('sheetDelayPill').textContent = '2.5 hours delayed';
+          document.getElementById('exposureAmount').textContent = '€840';
+        } else if (key === 'unknown') {
+          awaitingClarification = true;
+          clarificationBox.hidden = false;
+          clarificationBadge.hidden = false;
+          approveBtn.disabled = true;
+          approveBtn.textContent = 'Approval unavailable (awaiting estimate)';
+          document.getElementById('incidentEyebrow').textContent = '03 / UNKNOWN DELAY';
+          document.getElementById('incidentSubtitle').textContent = 'A2 Corridor · Estimate pending';
+          document.getElementById('metricDeliveries').textContent = '3';
+          document.getElementById('metricCustomers').textContent = '2';
+          document.getElementById('cityPinDesktop').textContent = 'A2 Corridor';
+          document.getElementById('cityPinMobile').textContent = 'A2 Corridor';
+          document.getElementById('sheetEyebrow').textContent = '03 / UNKNOWN DELAY · DEMO';
+          document.getElementById('sheetDelayPill').textContent = 'Estimate pending';
+          document.getElementById('exposureAmount').textContent = 'Pending';
+        }
+      }
+
+      document.querySelectorAll('.sim-choice').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const key = btn.dataset.scenario;
+          document.getElementById('simChoices').hidden = true;
+          document.getElementById('simError').hidden = true;
+          document.getElementById('simLoading').hidden = false;
+          setTimeout(function () {
+            document.getElementById('simLoading').hidden = true;
+            document.getElementById('simChoices').hidden = false;
+            applyScenario(key);
+            simulateBackdrop.hidden = true;
+          }, 350);
+        });
+      });
+
+      document.getElementById('triggerErrorBtn').addEventListener('click', function () {
+        document.getElementById('simChoices').hidden = true;
+        document.getElementById('simLoading').hidden = false;
+        setTimeout(function () {
+          document.getElementById('simLoading').hidden = true;
+          document.getElementById('simError').hidden = false;
+        }, 350);
+      });
+
+      document.getElementById('simRetryBtn').addEventListener('click', function () {
+        document.getElementById('simError').hidden = true;
+        document.getElementById('simLoading').hidden = false;
+        setTimeout(function () {
+          document.getElementById('simLoading').hidden = true;
+          document.getElementById('simChoices').hidden = false;
+        }, 300);
+      });
+    })();
+  </script>
+
+
+</body></html>
