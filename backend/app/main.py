@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import seed
+from .ai import warmup
 from .ai.extractor import active_provider
 from .config import get_settings
 from .db import all_, close_pool, demo_now, one, run_migrations, tx
@@ -42,6 +43,7 @@ log = logging.getLogger("freightdesk.api")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     run_migrations()
+    warmup.start()  # background: the API serves requests while the model loads
     yield
     close_pool()
 
@@ -144,7 +146,7 @@ def health():
     except Exception as e:  # noqa: BLE001
         db = f"error: {e.__class__.__name__}"
     return ok({"status": "ok" if db == "ok" else "degraded", "database": db, "ai_provider": active_provider(),
-               "notifications_mode": get_settings().notifications_mode, "version": app.version})
+               "ai_warmup": warmup.status(), "notifications_mode": get_settings().notifications_mode, "version": app.version})
 
 
 @app.get("/dashboard", tags=["system"], dependencies=[Auth])

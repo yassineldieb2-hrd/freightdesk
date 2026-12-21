@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b-instruct-2507-q4_K_M"
     ai_timeout_seconds: float = 90.0
+    # Load the Ollama model on API startup, and keep it in memory between requests.
+    ollama_warmup: bool = True
+    ollama_keep_alive: str = "30m"  # Ollama duration ("30m", "2h"); "-1" keeps it loaded indefinitely
 
     # Notifications: simulated unless explicitly switched to live
     notifications_mode: str = "simulated"  # simulated | live

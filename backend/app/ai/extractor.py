@@ -116,7 +116,7 @@ def _ollama(text: str) -> str:
     r = httpx.post(
         f"{s.ollama_url}/api/chat",
         json={"model": s.ollama_model, "stream": False, "format": Extraction.model_json_schema(),
-              "options": {"temperature": 0},
+              "keep_alive": s.ollama_keep_alive, "options": {"temperature": 0},
               "messages": [{"role": "system", "content": SYSTEM_PROMPT},
                            {"role": "user", "content": f"Driver message:\n{text}"}]},
         timeout=s.ai_timeout_seconds,
