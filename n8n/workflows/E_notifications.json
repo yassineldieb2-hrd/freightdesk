@@ -1,0 +1,325 @@
+{
+  "name": "FreightDesk E – Notifications",
+  "nodes": [
+    {
+      "id": "6f1375fc-b1ae-5541-bfd7-3dd8eaf6c9a8",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "freightdesk-notify",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "5b7227d7-8efb-54d7-87ee-51d8ff44c68f"
+    },
+    {
+      "id": "1cbeaaf7-034b-5937-84ba-69fba478da86",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// FreightDesk configuration — edit these values after import.\nreturn [{ json: {\n  base: '__FREIGHTDESK_API_BASE__',\n  key: '__FREIGHTDESK_API_KEY__',\n  n8n: '__N8N_WEBHOOK_BASE__',\n  slack: '__SLACK_WEBHOOK_URL__',\n  input: $input.first().json.body ?? $input.first().json\n} }];"
+      }
+    },
+    {
+      "id": "947aff3f-3364-58b7-9164-02077a35c53d",
+      "name": "Deliver queued (simulated)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.base }}/notifications/dispatch{{ $('Config').first().json.input.incident_id ? '?incident_id=' + $('Config').first().json.input.incident_id : '' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "d16af7f8-9b62-5555-af1f-ae2f0661270b",
+      "name": "Error: dispatch",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'dispatch', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "933be300-b894-54c4-88ca-d0f476067e6f",
+      "name": "Notification history",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.base }}/notifications{{ $('Config').first().json.input.incident_id ? '?incident_id=' + $('Config').first().json.input.incident_id : '' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "c93e482b-2fa7-5195-b1e1-c61a2279a696",
+      "name": "Error: history",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'history', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "48139845-2b12-5e6d-a840-9f3cd36c7983",
+      "name": "Build Slack messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const sentIds = new Set(($('Deliver queued (simulated)').first().json.data.sent) || []);\nconst all = $json.data || [];\nconst slack = all.filter(n => n.channel === 'slack' && sentIds.has(n.id));\nconst cfg = $('Config').first().json;\nconst live = !!cfg.slack && !cfg.slack.startsWith('__');\nreturn [{ json: { live, slack_webhook: live ? cfg.slack : null, messages: slack.map(n => n.body),\n  summary: { delivered: sentIds.size, by_channel: all.filter(n => sentIds.has(n.id))\n    .reduce((a, n) => (a[n.channel] = (a[n.channel] || 0) + 1, a), {}) } } }];"
+      }
+    },
+    {
+      "id": "6d538a68-edb8-5fef-9046-d99d8b33d881",
+      "name": "Slack webhook configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d5367e69-abab-5e20-9571-035a14d2842f",
+              "leftValue": "={{ $json.live && $json.messages.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "202fcca3-a476-5d8b-9ee0-9f1b2c83d925",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slack_webhook }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.messages.join('\\n\\n') }) }}",
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "9f3c1422-0e13-5666-a1fe-0944db85a97d",
+      "name": "Respond: delivered",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, slack: $('Build Slack messages').first().json.live ? 'live' : 'simulated', ...$('Build Slack messages').first().json.summary }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Deliver queued (simulated)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver queued (simulated)": {
+      "main": [
+        [
+          {
+            "node": "Notification history",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification history": {
+      "main": [
+        [
+          {
+            "node": "Build Slack messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack messages": {
+      "main": [
+        [
+          {
+            "node": "Slack webhook configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack webhook configured?": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: delivered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack": {
+      "main": [
+        [
+          {
+            "node": "Respond: delivered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

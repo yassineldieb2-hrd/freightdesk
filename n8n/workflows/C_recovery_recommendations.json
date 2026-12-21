@@ -1,0 +1,242 @@
+{
+  "name": "FreightDesk C – Recovery recommendations",
+  "nodes": [
+    {
+      "id": "4061f49e-1218-5147-b18c-91caee455053",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "freightdesk-recommend",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "53a72b74-41da-5dfa-9fc9-d14c4e8fc70a"
+    },
+    {
+      "id": "201c590b-ef80-53e2-9937-371edcabc419",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// FreightDesk configuration — edit these values after import.\nreturn [{ json: {\n  base: '__FREIGHTDESK_API_BASE__',\n  key: '__FREIGHTDESK_API_KEY__',\n  n8n: '__N8N_WEBHOOK_BASE__',\n  slack: '__SLACK_WEBHOOK_URL__',\n  input: $input.first().json.body ?? $input.first().json\n} }];"
+      }
+    },
+    {
+      "id": "bfaaba24-3545-5c73-8df4-a19f027c498a",
+      "name": "Validate input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const id = Number($('Config').first().json.input.incident_id);\nif (!Number.isInteger(id) || id <= 0) throw new Error('incident_id must be a positive integer');\nreturn [{ json: { incident_id: id } }];"
+      }
+    },
+    {
+      "id": "955685b6-00ec-5b7a-bdc2-161bd26e42d1",
+      "name": "Python engine: rank options",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.base }}/incidents/{{ $json.incident_id }}/recommendations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "651e6ed9-3d07-5da8-936f-6495345a33dc",
+      "name": "Error: recommendations",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'recommendations', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "49282af0-7b71-558c-b0ba-f7de74d02e2c",
+      "name": "Summarise for dispatcher",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Compact, human-readable list for the dispatcher (numbers come from the Python engine, not AI).\nconst recs = $json.data || [];\nconst options = recs.map(r => ({ id: r.id, rank: r.rank, feasible: r.feasible, title: r.title,\n  estimated_cost_eur: r.estimated_cost_eur, late_minutes_after: r.late_minutes_after,\n  explanation: r.explanation, customer_drafts: (r.customer_drafts || []).length,\n  infeasible_reasons: r.infeasible_reasons }));\nconst best = options.find(o => o.feasible) || null;\nreturn [{ json: { incident_id: $('Validate input').first().json.incident_id, best, options,\n                  approve_with: best ? { recommendation_id: best.id } : null } }];"
+      }
+    },
+    {
+      "id": "11667970-a138-5b15-8fe9-4d24b9b97c1c",
+      "name": "Alert dispatcher (Workflow E)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.n8n }}/freightdesk-notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ incident_id: $json.incident_id }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "a140c60c-e419-555d-a426-4e1befe7c924",
+      "name": "Respond: options",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, ...$('Summarise for dispatcher').first().json }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Python engine: rank options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Python engine: rank options": {
+      "main": [
+        [
+          {
+            "node": "Summarise for dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise for dispatcher": {
+      "main": [
+        [
+          {
+            "node": "Alert dispatcher (Workflow E)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert dispatcher (Workflow E)": {
+      "main": [
+        [
+          {
+            "node": "Respond: options",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

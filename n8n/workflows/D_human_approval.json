@@ -1,0 +1,221 @@
+{
+  "name": "FreightDesk D – Human approval",
+  "nodes": [
+    {
+      "id": "92dde686-3d3d-528e-a218-40c2069f975c",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "freightdesk-approval",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "fa6493cb-ae96-552c-9400-f158a6ffcda9"
+    },
+    {
+      "id": "187fa7f2-9879-57f9-8bcc-b7cf09433d02",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// FreightDesk configuration — edit these values after import.\nreturn [{ json: {\n  base: '__FREIGHTDESK_API_BASE__',\n  key: '__FREIGHTDESK_API_KEY__',\n  n8n: '__N8N_WEBHOOK_BASE__',\n  slack: '__SLACK_WEBHOOK_URL__',\n  input: $input.first().json.body ?? $input.first().json\n} }];"
+      }
+    },
+    {
+      "id": "fa534248-c076-522d-bb8c-4b071b59054f",
+      "name": "Validate decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// A human must make the decision: who decided is mandatory and recorded.\nconst i = $('Config').first().json.input || {};\nconst id = Number(i.incident_id);\nif (!Number.isInteger(id) || id <= 0) throw new Error('incident_id must be a positive integer');\nconst action = String(i.action || '').toLowerCase();\nif (!['approve', 'reject', 'modify'].includes(action)) throw new Error(\"action must be approve | reject | modify\");\nif (!i.decided_by) throw new Error('decided_by (dispatcher name) is required');\nif (action === 'modify' && !i.replacement_vehicle_id) throw new Error('modify requires replacement_vehicle_id');\nconst body = { decided_by: String(i.decided_by), reason: i.reason ?? null };\nif (i.recommendation_id) body.recommendation_id = Number(i.recommendation_id);\nif (i.replacement_vehicle_id) body.replacement_vehicle_id = Number(i.replacement_vehicle_id);\nif (i.expected_version) body.expected_version = Number(i.expected_version);\nreturn [{ json: { incident_id: id, action, endpoint: action === 'reject' ? 'reject' : 'approve', body } }];"
+      }
+    },
+    {
+      "id": "cbbf9a4b-d805-586b-82b6-93053ef3b4bd",
+      "name": "Python engine: apply decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.base }}/incidents/{{ $json.incident_id }}/{{ $json.endpoint }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "7c980c58-5264-59f4-886a-2999870832d4",
+      "name": "Error: decision_rejected_or_conflict",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'decision_rejected_or_conflict', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "bda17ab6-6f43-56d7-9f8f-eaf2b047c40e",
+      "name": "Send notifications (Workflow E)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.n8n }}/freightdesk-notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ incident_id: $('Validate decision').first().json.incident_id }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "20d50775-bacf-53c2-8dc1-4d2d48e753f6",
+      "name": "Respond: decision recorded",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, decision: $('Python engine: apply decision').first().json.data.decision, incident_status: $('Python engine: apply decision').first().json.data.incident.status, notifications: $json.data ?? $json }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Validate decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate decision": {
+      "main": [
+        [
+          {
+            "node": "Python engine: apply decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Python engine: apply decision": {
+      "main": [
+        [
+          {
+            "node": "Send notifications (Workflow E)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: decision_rejected_or_conflict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send notifications (Workflow E)": {
+      "main": [
+        [
+          {
+            "node": "Respond: decision recorded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: decision recorded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

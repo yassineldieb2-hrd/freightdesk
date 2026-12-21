@@ -1,0 +1,416 @@
+{
+  "name": "FreightDesk A – Incident intake",
+  "nodes": [
+    {
+      "id": "85295536-8f7e-5fb0-8a93-923e232db0ba",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "freightdesk-driver-message",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "a9df6abb-a8b8-52c9-8422-dab23f528b84"
+    },
+    {
+      "id": "95117186-dea1-5425-b02e-76c7f2b089bf",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// FreightDesk configuration — edit these values after import.\nreturn [{ json: {\n  base: '__FREIGHTDESK_API_BASE__',\n  key: '__FREIGHTDESK_API_KEY__',\n  n8n: '__N8N_WEBHOOK_BASE__',\n  slack: '__SLACK_WEBHOOK_URL__',\n  input: $input.first().json.body ?? $input.first().json\n} }];"
+      }
+    },
+    {
+      "id": "16b929b4-1c74-58bd-8738-5fc22c8bb438",
+      "name": "Normalize message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Validate + normalise the inbound driver message (Polish / English / German text).\nconst i = $('Config').first().json.input || {};\nconst text = (i.text || i.message || i.body || '').toString().trim();\nconst from = (i.from || i.sender_phone || i.phone || '').toString().replace(/\\s+/g, '');\nif (!text) throw new Error('Driver message text is empty');\nif (!from && !i.registration) throw new Error('Sender phone or vehicle registration is required');\n// Idempotency key: channel message id, else a stable hash → duplicate webhooks create no duplicate incident\nlet ext = i.message_id || i.external_id;\nif (!ext) { let h = 0; for (const c of from + '|' + text) { h = ((h << 5) - h + c.charCodeAt(0)) | 0; } ext = 'n8n:' + Math.abs(h); }\nreturn [{ json: { text, sender_phone: from || null, vehicle_registration: i.registration || null,\n                  external_id: String(ext), channel: i.channel || 'n8n-webhook' } }];"
+      }
+    },
+    {
+      "id": "f88d4cc7-0ecb-5040-a4ac-21c2e2e444b5",
+      "name": "Create incident (AI extraction)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.base }}/incidents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "800261e1-7ecf-5c21-9c1f-da6aa10d80c8",
+      "name": "Error: intake",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'intake', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "e23f710d-27e6-5877-a93a-29a94b0b553a",
+      "name": "Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1be69c79-61db-5f5c-9e62-cfecbad2a873",
+              "leftValue": "={{ $json.data.duplicate === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d203bef-51af-51ca-891b-b36ca0c6d659",
+      "name": "Respond: duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, status: 'duplicate_ignored', incident_id: $json.data.incident?.id ?? null }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "7ca5f238-30ce-539f-8565-f5a27860e703",
+      "name": "Needs clarification?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "8d305113-986f-5c08-b460-7cce8e037ca6",
+              "leftValue": "={{ $json.data.incident.status === 'needs_clarification' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "205dfa08-c417-5ec1-ba22-75ffc760bf8c",
+      "name": "Send clarification (Workflow E)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.n8n }}/freightdesk-notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ incident_id: $json.data.incident.id }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "6201312e-c049-551a-bb64-a8ee673a2aa8",
+      "name": "Respond: clarification requested",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, status: 'needs_clarification', incident_id: $('Create incident (AI extraction)').first().json.data.incident.id, question: $('Create incident (AI extraction)').first().json.data.incident.clarification_question }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "3d545787-31d4-5c49-9da0-d60678ff8777",
+      "name": "Run impact analysis (Workflow B)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        520
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.n8n }}/freightdesk-impact",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ incident_id: $json.data.incident.id }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "562efac4-2e68-523b-811b-8b8718c122c0",
+      "name": "Error: impact_chain",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3360,
+        700
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'impact_chain', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "e738ffe5-7044-50fe-bfba-5e6c9e10f7ef",
+      "name": "Respond: analysed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3600,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize message": {
+      "main": [
+        [
+          {
+            "node": "Create incident (AI extraction)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create incident (AI extraction)": {
+      "main": [
+        [
+          {
+            "node": "Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Respond: duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs clarification?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs clarification?": {
+      "main": [
+        [
+          {
+            "node": "Send clarification (Workflow E)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run impact analysis (Workflow B)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send clarification (Workflow E)": {
+      "main": [
+        [
+          {
+            "node": "Respond: clarification requested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: clarification requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run impact analysis (Workflow B)": {
+      "main": [
+        [
+          {
+            "node": "Respond: analysed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: impact_chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

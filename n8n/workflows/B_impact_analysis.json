@@ -1,0 +1,303 @@
+{
+  "name": "FreightDesk B – Impact analysis",
+  "nodes": [
+    {
+      "id": "a33e861b-ebe6-527d-845d-b6a47e8b82ea",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "freightdesk-impact",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "d15d5bbd-e3f3-5327-9cbf-7c253e5d2b37"
+    },
+    {
+      "id": "7fe0cdcb-b879-51f3-a521-4759e8e9fd5f",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// FreightDesk configuration — edit these values after import.\nreturn [{ json: {\n  base: '__FREIGHTDESK_API_BASE__',\n  key: '__FREIGHTDESK_API_KEY__',\n  n8n: '__N8N_WEBHOOK_BASE__',\n  slack: '__SLACK_WEBHOOK_URL__',\n  input: $input.first().json.body ?? $input.first().json\n} }];"
+      }
+    },
+    {
+      "id": "122b96e9-c919-5022-b6f1-f12b324b39ab",
+      "name": "Validate input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const id = Number($('Config').first().json.input.incident_id);\nif (!Number.isInteger(id) || id <= 0) throw new Error('incident_id must be a positive integer');\nreturn [{ json: { incident_id: id } }];"
+      }
+    },
+    {
+      "id": "d407c1b6-3240-5c91-8241-8601ebc44271",
+      "name": "Python engine: impact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.base }}/incidents/{{ $json.incident_id }}/impact",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "674540e8-aaa8-507d-9314-ed1f4023eea0",
+      "name": "Error: impact",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'impact', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "3116c161-0e2c-562d-b499-581f28d78b5e",
+      "name": "Appointments threatened?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f91e8a12-56d7-5e66-a2fe-75b40233a006",
+              "leftValue": "={{ ($json.data.summary.stops_affected ?? 0) > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60b33b26-dc95-573b-9e54-1690b3faf711",
+      "name": "Recommend recovery (Workflow C)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.n8n }}/freightdesk-recommend",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ incident_id: $('Validate input').first().json.incident_id }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "b64d59f7-4e6b-5d56-bf3a-b4f18e6b1490",
+      "name": "Error: recommend_chain",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2160,
+        60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, stage: 'recommend_chain', error: { status: $json.error?.status ?? null, message: $json.error?.message ?? String($json.error ?? 'unknown error') } }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "c4f53e9d-3a21-5132-a5f5-af2c2d178926",
+      "name": "Respond: impact + recommendations",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, incident_id: $('Validate input').first().json.incident_id, impact: $('Python engine: impact').first().json.data.summary, recovery: $json }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "935e3fe7-65b6-5207-9933-d23b94967601",
+      "name": "Respond: buffers absorb delay",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, incident_id: $('Validate input').first().json.incident_id, impact: $json.data.summary, action: 'none_required' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Python engine: impact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Python engine: impact": {
+      "main": [
+        [
+          {
+            "node": "Appointments threatened?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: impact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointments threatened?": {
+      "main": [
+        [
+          {
+            "node": "Recommend recovery (Workflow C)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: buffers absorb delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recommend recovery (Workflow C)": {
+      "main": [
+        [
+          {
+            "node": "Respond: impact + recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: recommend_chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
