@@ -11,7 +11,7 @@
 - n8n Cloud: workflows A–E imported, published and run live. Exported JSON is in `n8n/workflows/`.
 
 ## Tested
-- `pytest`: **51 passed**, against a real PostgreSQL test database with rules-based AI:
+- `pytest`: **57 passed**, against a real PostgreSQL test database with rules-based AI:
   - extraction: PL, EN, missing information, invalid JSON, schema violations, out-of-range values, provider down,
     hallucinated duration removed, missed duration restored, wrong language corrected;
   - engine: propagation, cascade, slack, driver hours, validation reasons, no replacement available, determinism;
