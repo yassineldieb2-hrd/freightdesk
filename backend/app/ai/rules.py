@@ -14,6 +14,7 @@ NUM_WORDS = {
     # en
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
     "eight": 8, "ten": 10, "twelve": 12, "couple": 2, "few": None,
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "dwadzieścia": 20, "trzydzieści": 30,
     # pl (incl. inflections)
     "jedna": 1, "jedną": 1, "jeden": 1, "jednej": 1, "dwie": 2, "dwa": 2, "dwóch": 2, "dwoch": 2,
     "trzy": 3, "trzech": 3, "cztery": 4, "czterech": 4, "pięć": 5, "pieć": 5, "pięciu": 5,
@@ -88,28 +89,96 @@ def detect_language(text: str) -> str:
     return "en"
 
 
+# Spent time ("waiting 3 hours already", "2 hours ago") is not the delay that is still to come.
+ELAPSED_BEFORE = re.compile(r"\b(już|juz|already|schon)\s*$")
+# "now" counts only where it closes the clause: "three hours now." is time already spent.
+ELAPSED_AFTER = re.compile(r"\s*(?:(?:already|ago|temu|już|juz|back|so far)\b|now(?=\s*(?:[.!,;?]|$)))")
+# "I've waited 2 hours", "spent 3 hours at the dock": a past-tense verb right before the number.
+ELAPSED_VERB = re.compile(
+    r"\b(?:waited|spent|queued|stood|sat|czekałem|czekalem|czekałam|czekalam|czekaliśmy|czekalismy)"
+    r"(?: here| there)?(?: for)?(?: about| around| over| almost| nearly)?\s*$")
+RE_OR_TWO = re.compile(rf"(?<![\w]){NUM}\s*(?:{HOUR_UNITS}|{MIN_UNITS})\s+or\s+(?:two|three|so more|2|3)\b")
+# "up to 3 hours" is a ceiling, not an estimate.
+RE_UP_TO = re.compile(rf"\bup to\s+{NUM}\s*-?\s*(?:{HOUR_UNITS}|{MIN_UNITS})(?![\w])")
+# "have been standing here for 5 hours" is spent time; "I will be waiting for 2 hours" is not.
+ELAPSED_WAIT = re.compile(r"\b(?:been|standing|waiting|sitting)\b[^.!?,;]*?\bfor(?: about| around| over| almost| nearly)?\s*$")
+FUTURE = re.compile(r"\b(?:will|shall|going to|gonna)\b|'ll\b")
+RE_SINCE_PL = re.compile(r"\bod(?: około| ok\.)?\s*$")
+RE_AND_A_HALF = re.compile(rf"(?<![\w]){NUM}\s+(?:and a half|i pół)\s+(?={HOUR_UNITS}(?![\w]))")
+RE_RANGE = re.compile(
+    rf"(?<![\w]){NUM}(?:\s*(?:{HOUR_UNITS}|{MIN_UNITS}))?(?:\s*[-–]\s*|\s+(?:to|or|do|lub|albo|bis|oder)\s+)"
+    rf"{NUM}\s*-?\s*(?:{HOUR_UNITS}|{MIN_UNITS})(?![\w])"
+    rf"|\bbetween\s+{NUM}\s+and\s+{NUM}\s*(?:{HOUR_UNITS}|{MIN_UNITS})(?![\w])")
+RE_H_MM = re.compile(r"(?<![\w])(\d{1,2})\s*h\s*([0-5]\d)(?![\w])")
+
+
+def _expand(t: str) -> str:
+    """Rewrite compound durations ("dwie i pół godziny", "1h30") into a form the patterns read."""
+    def half(m):
+        v = _num(m.group(1))
+        return f"{v + 0.5} " if v is not None else m.group(0)
+    t = RE_AND_A_HALF.sub(half, t)
+    t = RE_H_MM.sub(lambda m: f"{int(m.group(1)) * 60 + int(m.group(2))} minutes", t)
+    t = t.replace("three quarters of an hour", "45 minutes")
+    return re.sub(r"\bkwadrans\b", "15 minut", t)
+
+
+# Listing every way to describe time already spent never ends, so a number also needs a sign that it
+# looks forward. Without one, a person is asked: a needless question is cheaper than a wrong delay.
+FORWARD_CUE = re.compile(
+    r"(?:\b(?:will|would|should|could|might|may|shall|gonna|going to|expect\w*|estimat\w*|says|said|eta|delay\w*|late|"
+    r"about|around|approx\w*|roughly|maybe|probably|another|more|takes?|needs?|left|remaining|at least|until|"
+    r"za|potrwa\w*|będzie|bedzie|będę|bede|opóźni\w*|opozni\w*|spóźni\w*|spozni\w*|około|okolo|ok|jeszcze|"
+    r"zajmie|może|moze|chyba|szacuj\w*|noch|etwa|ca|ungefähr|verspät\w*|dauert|wird)\b|'ll\b|\bto go\b)")
+
+
+def _looks_forward(t: str) -> bool:
+    if FORWARD_CUE.search(t):
+        return True
+    if re.search(rf"\bin\s+{NUM}\s*-?\s*(?:{HOUR_UNITS}|{MIN_UNITS})(?![\w])", t):
+        return True
+    # A bare reply to "how long?" ("2 hours", "45 min pls") is the estimate itself.
+    rest = RE_MINS.sub(" ", RE_HOURS.sub(" ", t))
+    return len(re.findall(r"[^\W\d_]+", rest)) <= 1
+
+
 def find_duration_minutes(text: str) -> int | None:
-    """Return the delay duration stated in the text, or None if the text states none."""
-    t = _norm(text)
+    """Return the REMAINING delay stated in the text, or None when a person has to be asked."""
+    t = _expand(_norm(text))
+    if RE_RANGE.search(t) or RE_UP_TO.search(t) or RE_OR_TWO.search(t):
+        return None   # "2-3 hours", "up to 3 hours": ask which number to plan around
     if RE_HOUR_AND_HALF.search(t):
         return 90
     total = 0.0
-    found = False
-    for m in RE_HOURS.finditer(t):
-        v = _num(m.group(1))
-        if v is not None:
-            total += v * 60
+    found = hedged = False
+    for pattern, factor in ((RE_HOURS, 60), (RE_MINS, 1)):
+        for m in pattern.finditer(t):
+            v = _num(m.group(1))
+            before = t[max(0, m.start() - 20):m.start()]
+            if v is None or _spent(t, m.start(), m.end()):
+                continue
+            total += v * factor
             found = True
-    for m in RE_MINS.finditer(t):
-        v = _num(m.group(1))
-        if v is not None:
-            total += v
-            found = True
+            hedged = hedged or any(w in before for w in APPROX_WORDS)
     if not found and RE_HALF_HOUR.search(t):
-        return 30
+        total, found = 30, True
     if not found and RE_AN_HOUR.search(t):
-        return 60
-    return int(round(total)) if found else None
+        total, found = 60, True
+    # "No idea ... call you in 10 minutes": if the driver says it is unknown, accept a number only
+    # when it is offered as an estimate ("maybe 2 hours").
+    if not found or not _looks_forward(t) or (states_unknown(text) and not hedged):
+        return None
+    return int(round(total))
+
+
+def _spent(t: str, start: int, end: int) -> bool:
+    """True when the number at t[start:end] is time that has already passed."""
+    before = t[max(0, start - 60):start]
+    sentence = re.split(r"[.!?;]", before)[-1]
+    if ELAPSED_BEFORE.search(before) or ELAPSED_AFTER.match(t, end) or RE_SINCE_PL.search(before):
+        return True
+    past = ELAPSED_WAIT.search(sentence) or ELAPSED_VERB.search(sentence)
+    return bool(past) and not FUTURE.search(sentence)
 
 
 def states_unknown(text: str) -> bool:
