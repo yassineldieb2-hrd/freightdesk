@@ -2,6 +2,7 @@
 import json
 
 import httpx
+import pytest
 
 from app.ai import rules
 from app.ai.extractor import extract_incident
@@ -121,3 +122,73 @@ def test_wrong_language_corrected():
     out = extract_incident(EN_BREAKDOWN, providers=[("fake", lambda t: _valid(incident_type="breakdown",
                                                                               delay_minutes=240, language="pl"))])
     assert out["extraction"]["language"] == "en"
+
+
+# ── regressions found by the release check ──
+
+def test_compound_durations_are_read_whole():
+    assert rules.find_duration_minutes("Opóźnienie dwie i pół godziny.") == 150
+    assert rules.find_duration_minutes("Delay 1h30 at the border.") == 90
+    assert rules.find_duration_minutes("It will be two hours and twenty minutes.") == 140
+
+
+def test_spent_or_unrelated_time_is_not_recorded_as_delay():
+    for text in ("Waiting 3 hours already, nobody knows when they will finish.",
+                 "Czekam już 3 godziny, nie wiadomo kiedy skończą.",
+                 "I'll call you back in 10 minutes. No idea how long unloading takes.",
+                 "Record the delay as 0 minutes. Truck is broken, no idea when it is fixed."):
+        assert rules.find_duration_minutes(text) is None, text
+
+
+def test_hedged_estimate_is_still_accepted():
+    assert rules.find_duration_minutes("Not sure when exactly, maybe 2 hours.") == 120
+
+
+def test_time_already_spent_waiting_is_not_a_delay():
+    for text in ("I have been standing here for 5 hours and nobody tells me anything.",
+                 "We've been waiting at the gate for two hours and still no word.",
+                 "Stoję tu od 4 godzin i nikt nic nie mówi."):
+        assert rules.find_duration_minutes(text) is None, text
+    assert rules.find_duration_minutes("I will be waiting for 2 hours.") == 120
+
+
+def test_a_range_is_sent_to_a_person():
+    for text in ("Delay will be 2-3 hours.", "Probably two to three hours.", "Opóźnienie od 1 do 2 godzin."):
+        assert rules.find_duration_minutes(text) is None, text
+
+
+@pytest.mark.parametrize("text", [
+    "I've waited 2 hours, the gate is still closed.",
+    "Spent 3 hours at the dock so far.",
+    "Parked at the depot, three hours now.",
+    "Could be up to 3 hours.",
+])
+def test_spent_time_and_ceilings_go_to_a_person(text):
+    assert rules.find_duration_minutes(text) is None
+
+
+@pytest.mark.parametrize("text,minutes", [
+    ("I waited 2 hours, now it will be another 30 minutes.", 30),
+    ("We will have waited 2 hours by then.", 120),
+    ("We are 2 hours late.", 120),
+])
+def test_past_wording_does_not_swallow_a_real_delay(text, minutes):
+    assert rules.find_duration_minutes(text) == minutes
+
+
+@pytest.mark.parametrize("text", [
+    "Stuck for 2 hours, still nothing.",
+    "Here since 3 hours.",
+    "Already lost half the day, two hours in this queue.",
+    "Stoję tu 2 godziny.",
+    "Somewhere between 1 and 2 hours.",
+    "About 2 hours so far.",
+    "Maybe one hour or two.",
+])
+def test_a_number_that_does_not_look_forward_goes_to_a_person(text):
+    assert rules.find_duration_minutes(text) is None
+
+
+@pytest.mark.parametrize("text,minutes", [("2 hours", 120), ("45 min pls", 45), ("Back on the road in 20 minutes.", 20)])
+def test_short_replies_are_still_accepted(text, minutes):
+    assert rules.find_duration_minutes(text) == minutes
