@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { DecisionSheet } from './components/DecisionSheet'
+import { DemoBanner } from './components/DemoBanner'
 import { SimulateDialog } from './components/SimulateDialog'
 import { SiteHeader } from './components/SiteHeader'
 import { CustomersPage, NetworkPage, ShipmentsPage } from './pages/DataPages'
@@ -48,6 +49,7 @@ export default function App() {
         </AnimatePresence>
         <DecisionSheet />
         <SimulateDialog />
+        <DemoBanner />
       </div>
     </IncidentProvider>
   )

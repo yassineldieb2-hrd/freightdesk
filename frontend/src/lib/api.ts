@@ -1,5 +1,7 @@
 // Typed client for the FreightDesk FastAPI backend. All calls go through the Vite proxy (/api),
 // which adds the X-API-Key header server-side, so no secret is shipped to the browser.
+// In a VITE_DEMO=1 build (public portfolio site) calls are answered by recorded responses instead: see demo.ts.
+import { DEMO, demoCall } from './demo'
 
 export type IncidentStatus =
   | 'needs_clarification' | 'open' | 'analysed' | 'awaiting_approval'
@@ -226,6 +228,14 @@ export class ApiError extends Error {
 }
 
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  if (DEMO) {
+    const payload = await demoCall(method, path, body)
+    if (!payload.ok) {
+      const err = payload.error ?? { code: 'demo_mode', message: 'Not available in demo mode' }
+      throw new ApiError(400, err.code, err.message, err.details)
+    }
+    return payload.data as T
+  }
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
